@@ -1,0 +1,303 @@
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Chocolate Heaven - Checkout</title>
+      <style>
+          body {
+              font-family: Arial, sans-serif;
+              background-color: #f0e6d2;
+              margin: 0;
+              padding: 20px;
+          }
+          .container {
+              max-width: 600px;
+              margin: 0 auto;
+              background-color: #fff;
+              padding: 20px;
+              border-radius: 5px;
+              box-shadow: 0 0 10px rgba(0,0,0,0.1);
+          }
+          h1 {
+              color: #4a2c2a;
+              text-align: center;
+          }
+          form {
+              display: flex;
+              flex-direction: column;
+          }
+          label {
+              margin-top: 10px;
+              color: #4a2c2a;
+          }
+          input, select {
+              padding: 8px;
+              margin-top: 5px;
+              border: 1px solid #ccc;
+              border-radius: 3px;
+              width: 100%;
+              box-sizing: border-box;
+          }
+          button {
+              background-color: #4a2c2a;
+              color: white;
+              border: none;
+              padding: 10px;
+              margin-top: 20px;
+              cursor: pointer;
+              border-radius: 3px;
+              width: 100%;
+          }
+          button:hover {
+              background-color: #3a1c1a;
+          }
+          #message {
+              margin-top: 20px;
+              text-align: center;
+              font-weight: bold;
+          }
+          .payment-fields {
+              display: none;
+          }
+          .upi-input-container {
+              display: flex;
+              align-items: center;
+              flex-wrap: wrap;
+          }
+          .tickmark {
+              display: none;
+              color: green;
+              margin-left: 5px;
+          }
+          .success-message {
+              color: green;
+              font-weight: bold;
+          }
+          .redirect-message {
+              color: #4a2c2a;
+              font-style: italic;
+          }
+          .receipt {
+              font-family: Arial, sans-serif;
+              max-width: 100%;
+              margin: 20px auto;
+              padding: 20px;
+              border: 1px solid #ccc;
+              border-radius: 5px;
+              background-color: #f9f9f9;
+          }
+          .receipt h2 {
+              color: #333;
+              text-align: center;
+              font-size: 1.5em;
+          }
+          .receipt p {
+              margin: 10px 0;
+              font-size: 0.9em;
+          }
+          .receipt strong {
+              font-weight: bold;
+              color: #555;
+          }
+          .amount {
+              display: flex;
+              align-items: center;
+              margin-top: 10px;
+          }
+          .amount label {
+              margin-right: 10px;
+              flex-shrink: 0;
+          }
+          .amount input {
+              width: 60px;
+          }
+          @media (max-width: 600px) {
+              .container {
+                  width: 95%;
+                  padding: 10px;
+              }
+              .receipt {
+                  padding: 10px;
+              }
+              .receipt h2 {
+                  font-size: 1.2em;
+              }
+              .receipt p {
+                  font-size: 0.8em;
+              }
+              .upi-input-container {
+                  flex-direction: column;
+                  align-items: stretch;
+              }
+              .upi-input-container input,
+              .upi-input-container button {
+                  width: 100%;
+                  margin-top: 5px;
+              }
+              .amount {
+                  flex-direction: column;
+                  align-items: flex-start;
+              }
+              .amount input {
+                  width: 100%;
+                  margin-top: 5px;
+              }
+          }
+      </style>
+  </head>
+  <body>
+      <div class="container">
+          <h1>Chocolate Heaven Checkout</h1>
+          <form id="paymentForm">
+              <label for="name">Full Name:</label>
+              <input type="text" id="name" required>
+
+              <label for="email">Email:</label>
+              <input type="email" id="email" required>
+
+              <label for="address">Address:</label>
+              <input type="text" id="address" required>
+
+              <label for="phone">Phone Number:</label>
+              <input type="tel" id="phone" required>
+
+              <div class="amount">
+                  <label for="amount">AMOUNT:</label>
+                  <input type="text" id="amount" readonly>
+              </div>
+              <script>
+                  document.addEventListener('DOMContentLoaded', function() {
+                      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+                      const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                      document.getElementById('amount').value = '₹' + total.toFixed(2);
+                  });
+              </script>
+
+              <label for="paymentMethod">Payment Method:</label>
+              <select id="paymentMethod" required>
+                  <option value="">Select payment method</option>
+                  <option value="gpay">Google Pay (UPI)</option>
+                  <option value="card">Debit/Credit Card</option>
+                  <option value="cod">Cash on Delivery</option>
+              </select>
+
+              <div id="gpayFields" class="payment-fields">
+                  <label for="upiId">UPI ID:</label>
+                  <div class="upi-input-container">
+                      <input type="text" id="upiId">
+                      <span id="upiTickmark" class="tickmark">✓</span>
+                      <button id="verifyUpi" type="button">Verify UPI</button>
+                      <button id="showQrCode" type="button">Show QR Code</button>
+                  </div>
+              </div>
+
+              <div id="cardFields" class="payment-fields">
+                  <label for="cardNumber">Card Number:</label>
+                  <input type="text" id="cardNumber" maxlength="16" pattern="\d{16}">
+
+                  <label for="expiryDate">Expiry Date:</label>
+                  <input type="text" id="expiryDate" placeholder="MM/YY" maxlength="5" pattern="(0[1-9]|1[0-2])\/\d{2}">
+
+                  <label for="cvv">CVV:</label>
+                  <input type="text" id="cvv" maxlength="3" pattern="\d{3}">
+              </div>
+
+              <button type="submit">Place Order</button>
+          </form>
+          <div id="message"></div>
+          <div id="receipt"></div>
+      </div>
+
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+      <script>
+        
+          const paymentForm = document.getElementById('paymentForm');
+          const paymentMethod = document.getElementById('paymentMethod');
+          const gpayFields = document.getElementById('gpayFields');
+          const cardFields = document.getElementById('cardFields');
+          const messageDiv = document.getElementById('message');
+          const receiptDiv = document.getElementById('receipt');
+          const upiId = document.getElementById('upiId');
+          const upiTickmark = document.getElementById('upiTickmark');
+          const verifyUpiButton = document.getElementById('verifyUpi');
+          const showQrCodeButton = document.getElementById('showQrCode');
+
+          paymentMethod.addEventListener('change', function() {
+              gpayFields.style.display = 'none';
+              cardFields.style.display = 'none';
+
+              if (this.value === 'gpay') {
+                  gpayFields.style.display = 'block';
+              } else if (this.value === 'card') {
+                  cardFields.style.display = 'block';
+              }
+          });
+
+          verifyUpiButton.addEventListener('click', function() {
+              // Simulating UPI verification
+              if (upiId.value.includes('@')) {
+                  upiTickmark.style.display = 'inline';
+                  messageDiv.innerHTML = '<p class="success-message">UPI ID verified successfully!</p>';
+              } else {
+                  upiTickmark.style.display = 'none';
+                  messageDiv.innerHTML = '<p style="color: red;">Invalid UPI ID. Please check and try again.</p>';
+              }
+          });
+
+          showQrCodeButton.addEventListener('click', function() {
+              const amount = document.getElementById('amount').value;
+              const upiString = `upi://pay?pa=${upiId.value}&am=${amount}&cu=INR`;
+            
+              // Clear previous QR code if any
+              messageDiv.innerHTML = '';
+            
+              // Generate and display QR code
+              new QRCode(messageDiv, {
+                  text: upiString,
+                  width: 128,
+                  height: 128
+              });
+          });
+
+          paymentForm.addEventListener('submit', function(e) {
+              e.preventDefault();
+
+              const name = document.getElementById('name').value;
+              const email = document.getElementById('email').value;
+              const address = document.getElementById('address').value;
+              const phone = document.getElementById('phone').value;
+              const amount = document.getElementById('amount').value;
+              const selectedPaymentMethod = paymentMethod.value;
+
+              // Simulating payment processing
+              setTimeout(() => {
+                  messageDiv.innerHTML = '<p class="success-message">Payment successful!</p>';
+                  messageDiv.innerHTML += '<p class="redirect-message">Redirecting to order confirmation page...</p>';
+
+                  // Generate and display receipt
+                  const receiptHTML = `
+                      <div class="receipt">
+                          <h2>Payment Receipt</h2>
+                          <p><strong>Name:</strong> ${name}</p>
+                          <p><strong>Email:</strong> ${email}</p>
+                          <p><strong>Address:</strong> ${address}</p>
+                          <p><strong>Phone:</strong> ${phone}</p>
+                          <p><strong>Amount:</strong> ₹${amount}</p>
+                          <p><strong>Payment Method:</strong> ${selectedPaymentMethod}</p>
+                          <p><strong>Transaction ID:</strong> ${Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+                          <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+                      </div>
+                  `;
+                  receiptDiv.innerHTML = receiptHTML;
+
+                  // Simulating redirect after 5 seconds
+                  setTimeout(() => {
+                      window.location.href = 'ORDER.HTML';
+                  }, 500000000);
+              }, 2000);
+          });
+        
+      </script>
+  </body>
+  </html>
